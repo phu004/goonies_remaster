@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Goonies Remaster</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: Impact, 'Arial Black', sans-serif; }
+  /* the canvas is sized in JS to the largest 16:9 rectangle that fits; the rest of the window stays black */
+  canvas { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); display: block; }
+  /* the stage is the same rectangle, and the text scales with it (--u = 1% of the stage height) */
+  #stage { z-index: 5; position: fixed; left: 0; top: 0; width: 0; height: 0; pointer-events: none; --u: 8px; }
+  #hud { position: absolute; left: calc(var(--u) * 1.6); top: calc(var(--u) * 1.2); color: #ffd36b; font-size: calc(var(--u) * 2.4); letter-spacing: 1px; text-shadow: 0 2px 0 #000; }
+  #hudc { position: absolute; left: 0; top: 0; width: 100%; height: auto; transform: none; image-rendering: pixelated; }
+  #msg { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); color: #fff; font-size: calc(var(--u) * 3.4); text-shadow: 0 3px 0 #000; opacity: 0; transition: opacity .4s; text-align: center; white-space: nowrap; }
+  /* the compass button: switches the guide arrows on and off (C does too) */
+  #compass { position: absolute; right: calc(var(--u) * 1.6); top: calc(var(--u) * 14); width: calc(var(--u) * 5.2); height: calc(var(--u) * 5.2); padding: 0; margin: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; pointer-events: auto; outline: none; opacity: .62; transition: opacity .2s, transform .1s, filter .2s; filter: drop-shadow(0 calc(var(--u) * .3) calc(var(--u) * .4) rgba(0,0,0,.6)); }
+  #compass:hover { opacity: 1; } #compass:active { transform: scale(.93); }
+  #compass svg { width: 100%; height: 100%; display: block; } #compass .needle { fill: #8d8472; transition: fill .2s; } #compass .ring { stroke: #8d8472; transition: stroke .2s; }
+  #compass.on { opacity: 1; filter: drop-shadow(0 0 calc(var(--u) * .7) rgba(90,255,130,.75)) drop-shadow(0 calc(var(--u) * .3) calc(var(--u) * .4) rgba(0,0,0,.6)); }
+  #compass.on .needle { fill: #5dff7a; } #compass.on .ring { stroke: #5dff7a; }
+  /* shown from the first moment until the level is built */
+  #loading[hidden] { display: none; }
+  #loading { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 38%, #5a3a22 0%, #2a1a12 52%, #0c0706 100%); color: #ffd36b; letter-spacing: .14em; text-shadow: 0 3px 0 #3a1604; }
+  #loading svg { width: min(66vh, 78vw); overflow: visible; font-family: Impact, 'Arial Black', sans-serif; text-anchor: middle; letter-spacing: normal; text-shadow: none; }
+  #loading .bar { margin-top: 5vh; width: min(52vh, 62vw); height: clamp(10px, 1.9vh, 18px); box-sizing: border-box; padding: 2px; border: 2px solid #c9b48a; border-radius: 99px; background: rgba(12,7,6,.7); box-shadow: 0 3px 0 #3a1604; overflow: hidden; }
+  #loading .bar i { display: block; height: 100%; width: 100%; transform: translateX(-92%); will-change: transform; /* (it slides in by transform: that is drawn by the graphics side, so it keeps moving while the page is held up building the level) */ border-radius: 99px; background: linear-gradient(#fff0b0, #f2a92a 55%, #b4501a); }
+  #loading span { margin-top: 14px; font-size: clamp(13px, 2.2vh, 22px); color: #e8ddc6; letter-spacing: .14em; text-shadow: 0 2px 0 #3a1604; font-variant-numeric: tabular-nums; }
+  @keyframes wait { to { opacity: .35; } }
+</style>
+  <script type="module" crossorigin src="./assets/index-CWgyEw49.js"></script>
+</head>
+<body>
+<div id="loading"><svg viewBox="0 0 400 150" role="img" aria-label="The Goonies Remaster">
+  <defs><linearGradient id="lgold" x1="0" y1="0" x2="0" y2="1"><stop offset=".15" stop-color="#fff0b0"/><stop offset=".55" stop-color="#f2a92a"/><stop offset=".95" stop-color="#b4501a"/></linearGradient></defs>
+  <g font-size="92" stroke-linejoin="round" style="paint-order: stroke">
+    <text x="200" y="102" fill="#1c0a02" stroke="#1c0a02" stroke-width="12" textLength="370" lengthAdjust="spacingAndGlyphs">THE GOONIES</text>
+    <text x="200" y="94" fill="url(#lgold)" stroke="#3a1604" stroke-width="9" textLength="370" lengthAdjust="spacingAndGlyphs">THE GOONIES</text>
+  </g>
+  <path d="M14 128H96M304 128H386" stroke="#c9b48a" stroke-width="3" stroke-linecap="round"/>
+  <text id="lrem" x="200" y="136" font-size="24" fill="#e8ddc6" textLength="150" lengthAdjust="spacing">REMASTER</text>
+</svg><div class="bar"><i id="loadbar"></i></div><span id="loadtxt">LOADING...</span></div>
+<div id="stage">
+  <div id="hud"></div>
+  <button id="compass" type="button" tabindex="-1" title="Guide arrows (C)" aria-label="Guide arrows on or off"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="rgba(20,14,10,.82)" class="ring" stroke-width="6"/><g class="needle" stroke="#1a0e04" stroke-width="3" stroke-linejoin="round" transform="rotate(35 50 50)"><polygon points="50,14 61,50 39,50"/><polygon points="50,86 61,50 39,50" style="fill:#4a4338"/></g><circle cx="50" cy="50" r="5" fill="#1a0e04"/></svg></button>
+  <div id="msg"></div>
+</div>
+<!-- (the game is fetched only after the loading screen has been drawn: building the level holds the page up) -->
+<script>if (new URLSearchParams(location.search).get('lang') === 'cn') { document.documentElement.lang = 'zh-CN'; document.title = 'THE GOONIES 重制版'; document.getElementById('lrem').textContent = '重制版'; document.getElementById('loadtxt').textContent = '加载中…… 8%'; document.getElementById('loading').style.fontFamily = '"Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif'; }</script>
+</body>
+</html>
